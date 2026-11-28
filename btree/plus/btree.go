@@ -16,9 +16,9 @@ limitations under the License.
 
 /*
 Package btree/plus implements the ubiquitous B+ tree.  As of this writing,
-the tree is not quite finished.  The delete-node merge functionality needs
-to be added.  There are also some performance improvements that can be
-made, with some possible concurrency mechanisms.
+the tree supports insertion, deletion, lookup, and ordered iteration.
+There are also some performance improvements that can be made, with some
+possible concurrency mechanisms.
 
 This is a mutable b-tree so it is not threadsafe.
 
@@ -26,6 +26,7 @@ Performance characteristics:
 Space: O(n)
 Insert: O(log n)
 Search: O(log n)
+Delete: O(log n)
 
 BenchmarkIteration-8	   	10000	   		 	109347 ns/op
 BenchmarkInsert-8	 		3000000	       		608 ns/op
@@ -53,24 +54,29 @@ func keySearch(keys keys, key Key) int {
 type btree struct {
 	root             node
 	nodeSize, number uint64
+	version          uint64
 }
 
-func (tree *btree) insert(key Key) {
+func (tree *btree) insert(key Key) bool {
 	if tree.root == nil {
 		n := newLeafNode(tree.nodeSize)
 		n.insert(tree, key)
 		tree.number = 1
-		return
+		tree.version++
+		return true
 	}
 
 	result := tree.root.insert(tree, key)
 	if result {
 		tree.number++
+		tree.version++
 	}
 
 	if tree.root.needsSplit(tree.nodeSize) {
 		tree.root = split(tree, nil, tree.root)
 	}
+
+	return result
 }
 
 // Insert will insert the provided keys into the btree.  This is an
@@ -89,7 +95,11 @@ func (tree *btree) Iter(key Key) Iterator {
 		return nilIterator()
 	}
 
-	return tree.root.find(key)
+	iter := tree.root.find(key)
+	iter.tree = tree
+	iter.version = tree.version
+	iter.seek = key
+	return iter
 }
 
 func (tree *btree) get(key Key) Key {

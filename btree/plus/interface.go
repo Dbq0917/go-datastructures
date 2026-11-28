@@ -28,7 +28,8 @@ type Key interface {
 }
 
 // Iterator will be called with matching keys until either false is
-// returned or we run out of keys to iterate.
+// returned or we run out of keys to iterate.  If the tree is mutated
+// between calls to Next, iteration resumes after the last returned key.
 type Iterator interface {
 	// Next will move the iterator to the next position and return
 	// a bool indicating if there is a value.

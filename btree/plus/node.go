@@ -32,11 +32,12 @@ func split(tree *btree, parent, child node) node {
 
 	p := parent.(*inode)
 	i := p.search(key)
-	// we want to ensure if the children are leaves we set
-	// the left node's left sibling to point to left
+	// Keep the leaf chain connected when splitting a leaf.
 	if cr, ok := left.(*lnode); ok {
 		if i > 0 {
 			p.nodes[i-1].(*lnode).pointer = cr
+		} else if previous := leafBeforeKey(tree.root, cr.keys[0]); previous != nil {
+			previous.pointer = cr
 		}
 	}
 	p.keys.insertAt(i, key)
@@ -162,7 +163,7 @@ func newInternalNode(size uint64) *inode {
 }
 
 type lnode struct {
-	// points to the left leaf node is there is one
+	// points to the right leaf node if there is one
 	pointer *lnode
 	keys    keys
 }
@@ -243,6 +244,40 @@ func (lnode *lnode) needsSplit(nodeSize uint64) bool {
 func newLeafNode(size uint64) *lnode {
 	return &lnode{
 		keys: make(keys, 0, size),
+	}
+}
+
+func leafBeforeKey(root node, key Key) *lnode {
+	var previous *lnode
+	n := root
+	for {
+		in, ok := n.(*inode)
+		if !ok {
+			break
+		}
+
+		i := in.childIndex(key)
+		if i > 0 {
+			previous = rightmostLeafNode(in.nodes[i-1])
+		}
+		n = in.nodes[i]
+	}
+
+	leaf := n.(*lnode)
+	i := keySearch(leaf.keys, key)
+	if i > 0 {
+		return leaf
+	}
+	return previous
+}
+
+func rightmostLeafNode(n node) *lnode {
+	for {
+		in, ok := n.(*inode)
+		if !ok {
+			return n.(*lnode)
+		}
+		n = in.nodes[len(in.nodes)-1]
 	}
 }
 

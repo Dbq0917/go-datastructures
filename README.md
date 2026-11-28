@@ -139,14 +139,14 @@ More details can be found in that package.
 
 #### B+ Tree
 
-Initial implementation of a B+ tree.  Delete method still needs added as well as
-some performance optimization.  Specific performance characteristics can be
-found in that package.  Despite the theoretical superiority of BSTs, the B-tree
-often has better all around performance due to cache locality.  The current
-implementation is mutable, but the immutable AVL tree can be used to build an
-immutable version.  Unfortunately, to make the B-tree generic we require an
-interface and the most expensive operation in CPU profiling is the interface
-method which in turn calls into runtime.assertI2T.  We need generics.
+A B+ tree with insertion, deletion, lookup, and ordered iteration.  Specific
+performance characteristics can be found in that package.  Despite the
+theoretical superiority of BSTs, the B-tree often has better all around
+performance due to cache locality.  The current implementation is mutable, but
+the immutable AVL tree can be used to build an immutable version.
+Unfortunately, to make the B-tree generic we require an interface and the most
+expensive operation in CPU profiling is the interface method which in turn
+calls into runtime.assertI2T.  We need generics.
 
 #### Immutable B Tree
 A btree based on two principles, immutability and concurrency. 
